@@ -135,7 +135,21 @@ export class KorailBridge {
     return child;
   }
 
+  // The Python worker processes one line at a time. Only the current
+  // request owns the worker timeout and may terminate the child on abort.
+  private queue?: Promise<void>;
   request(params: URLSearchParams, signal: AbortSignal): Promise<unknown> {
+    const run = () => this.runRequest(params, signal);
+    const result = this.queue ? this.queue.then(run) : run();
+    const release = () => {
+      if (this.queue === tail) this.queue = undefined;
+    };
+    const tail = result.then(release, release);
+    this.queue = tail;
+    return result;
+  }
+
+  private runRequest(params: URLSearchParams, signal: AbortSignal): Promise<unknown> {
     signal.throwIfAborted();
     clearTimeout(this.idleTimer);
     const child = this.start();

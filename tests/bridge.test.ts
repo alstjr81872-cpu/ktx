@@ -96,3 +96,16 @@ test("HTTP 403 from Korail is terminal", async () => {
     bridge.close();
   }
 });
+
+test("cancelling one search leaves the next worker request intact", async () => {
+  const bridge = new KorailBridge(options);
+  const controller = new AbortController();
+  try {
+    const first = bridge.request(params("hang"), controller.signal);
+    await Promise.resolve();
+    const second = bridge.request(params(), signal());
+    controller.abort();
+    await assert.rejects(first, { name: "AbortError" });
+    assert.equal((await second as { count: number }).count, 1);
+  } finally { bridge.close(); }
+});

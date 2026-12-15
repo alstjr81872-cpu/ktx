@@ -10,7 +10,7 @@ import {
   ProviderError,
   TrainProvider,
 } from "../lib/provider";
-import { Monitor, restoreMonitor } from "../lib/monitor";
+import { Monitor, restoreMonitor, startMonitor, getMonitor, MAX_MONITORS } from "../lib/monitor";
 const now = Date.parse("2026-10-09T12:00:00+09:00");
 const config: SearchConfig = {
   ...defaultConfig(),
@@ -430,7 +430,10 @@ test("restart recovery is idempotent and preserves intentional pause/stop", asyn
     assert.equal(restoreMonitor(id, future, false), recovered);
     recovered.pause();
     assert.equal(restoreMonitor(id, future, false).snapshot().status, "paused");
-    assert.throws(() => restoreMonitor("another-id", future, false), /다른 탐색/);
+    const other = restoreMonitor("another-id", future, false);
+    assert.equal(getMonitor(id), recovered);
+    assert.equal(other.snapshot().status, "searching");
+    other.dispose();
     recovered.stop();
     assert.equal(restoreMonitor(id, future, false).snapshot().status, "stopped");
     const paused = restoreMonitor("77c241c2-fcd0-438c-871f-1f1a61ab3db6", future, true);
@@ -438,4 +441,18 @@ test("restart recovery is idempotent and preserves intentional pause/stop", asyn
     assert.equal(paused.snapshot().attempts, 0);
     paused.dispose();
   } finally { recovered.dispose(); }
+});
+
+test("independent searches coexist, respect capacity and release stopped slots", () => {
+  const future = { ...config, date: kstDate(Date.now() + 86400000) };
+  const sessions: Monitor[] = [];
+  try {
+    for (let i = 0; i < MAX_MONITORS; i++) sessions.push(startMonitor(future));
+    assert.throws(() => startMonitor(future), /동시에 최대/);
+    sessions[0].stop();
+    sessions.push(startMonitor(future));
+    assert.equal(getMonitor(sessions[1].snapshot().id), sessions[1]);
+    assert.equal(sessions[1].snapshot().status, "searching");
+    assert.equal(getMonitor(sessions[0].snapshot().id)?.snapshot().status, "stopped");
+  } finally { sessions.forEach(m => m.dispose()); }
 });

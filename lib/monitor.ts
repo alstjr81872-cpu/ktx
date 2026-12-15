@@ -49,6 +49,8 @@ export class Monitor {
   snapshot(): MonitorSnapshot {
     return structuredClone(this.state);
   }
+  get lastContact() { return this.lastSeen; }
+  get finished() { return this.disposed; }
   touch() {
     this.lastSeen = this.now();
   }
@@ -194,43 +196,50 @@ export class Monitor {
   }
 }
 
-type Registry = { current?: Monitor };
+export const MAX_MONITORS = 4;
 const globalRegistry = globalThis as typeof globalThis & {
-  seatWatchRegistry?: Registry;
+  seatWatchMonitors?: Map<string, Monitor>;
 };
-const registry = (globalRegistry.seatWatchRegistry ??= {});
-export function startMonitor(config: SearchConfig) {
-  if (registry.current && isActive(registry.current.snapshot().status))
-    throw new Error(
-      "이미 실행 중인 탐색이 있습니다. 기존 탐색을 종료한 뒤 시작해 주세요.",
-    );
-  registry.current?.dispose();
-  const monitor = new Monitor(
-    config,
-    config.mode === "demo" ? createDemoProvider() : liveProvider,
+const monitors = (globalRegistry.seatWatchMonitors ??= new Map<string, Monitor>());
+
+function makeRoom() {
+  const oldestFirst = [...monitors.entries()].sort(
+    ([, a], [, b]) => a.lastContact - b.lastContact,
   );
-  registry.current = monitor;
-  monitor.resume();
-  return monitor;
+  // Keep a bounded history so reconnecting tabs observe explicit stops.
+  const finished = oldestFirst.filter(([, m]) => m.finished);
+  for (const [id] of finished.slice(0, -16)) monitors.delete(id);
+
+  const running = oldestFirst.filter(([, m]) => !m.finished);
+  if (running.length < MAX_MONITORS) return;
+  const [id, oldest] = running[0];
+  // Both SSE and browser heartbeats refresh lastContact. A returning client
+  // can restore its own ID and settings through PUT after eviction.
+  if (Date.now() - oldest.lastContact < 5 * 60_000)
+    throw new Error(`동시에 최대 ${MAX_MONITORS}개까지 탐색할 수 있습니다. 사용 중인 탐색을 종료하거나 잠시 후 다시 시도해 주세요.`);
+  monitors.delete(id);
+  oldest.dispose();
 }
+
+export function startMonitor(config: SearchConfig) {
+  return restoreMonitor(randomUUID(), config, false);
+}
+
 export function getMonitor(id: string) {
-  const monitor = registry.current;
-  if (!monitor || monitor.snapshot().id !== id) return undefined;
-  monitor.touch();
+  const monitor = monitors.get(id);
+  monitor?.touch();
   return monitor;
 }
 
-// Idempotent recovery: multiple tabs may restore the same session concurrently.
 export function restoreMonitor(id: string, config: SearchConfig, paused: boolean) {
-  const current = registry.current;
-  if (current?.snapshot().id === id) return current;
-  if (current && !["stopped", "expired"].includes(current.snapshot().status))
-    throw new Error("다른 탐색이 실행 중입니다. 기존 탐색을 확인해 주세요.");
-  current?.dispose();
-  const monitor = new Monitor(config,
-    config.mode === "demo" ? createDemoProvider() : liveProvider,
-    Date.now, true, id);
-  registry.current = monitor;
+  const current = getMonitor(id);
+  if (current) return current;
+  makeRoom();
+  const monitor = new Monitor(
+    config, config.mode === "demo" ? createDemoProvider() : liveProvider,
+    Date.now, true, id,
+  );
+  monitors.set(id, monitor);
   if (!paused) monitor.resume();
   return monitor;
 }
