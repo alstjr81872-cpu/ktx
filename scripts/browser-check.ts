@@ -116,7 +116,7 @@ async function main() {
     assert.equal(snapshot.alerts.length, 1);
     assert.equal(await page.getByRole("dialog").count(), 0);
     await page.getByRole("button", { name: "종료 · 조건 변경" }).click();
-    await page.getByRole("button", { name: "빈자리 탐색 시작" }).waitFor();
+    await page.getByRole("button", { name: "실시간 조회 다시 시도" }).waitFor();
     response = await page.request.get(`${baseURL}/api/monitor/${sessionId}`);
     assert.equal((await response.json()).status, "stopped");
     sessionId = null;

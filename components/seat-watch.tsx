@@ -832,10 +832,19 @@ export default function SeatWatch() {
                   </button>
                 </div>
               )}
+              {editable && (
+                <div className="provider-error">
+                  <strong>실시간 빈자리 알림을 현재 이용할 수 없어요</strong>
+                  <p>코레일에서 이 사이트의 조회 요청을 거절하고 있어요. 공식 사이트에서 직접 조회해 주세요.</p>
+                  <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">
+                    코레일에서 열차 조회하기 <ExternalLink size={14} />
+                  </a>
+                </div>
+              )}
               {editable ? (
                 <button className="start-button" type="submit" disabled={busy}>
                   {busy ? <span className="spinner" /> : <Search size={18} />}{" "}
-                  {busy ? "탐색을 준비하고 있어요" : "빈자리 탐색 시작"}
+                  {busy ? "탐색을 준비하고 있어요" : "실시간 조회 다시 시도"}
                   <ArrowRight size={18} />
                 </button>
               ) : (

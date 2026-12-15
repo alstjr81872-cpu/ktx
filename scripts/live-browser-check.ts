@@ -32,7 +32,7 @@ async function main() {
         r.url().endsWith("/api/monitor") && r.request().method() === "POST",
     );
     await page
-      .getByRole("button", { name: "빈자리 탐색 시작", exact: true })
+      .getByRole("button", { name: "실시간 조회 다시 시도", exact: true })
       .click();
     const response = await started;
     const start = await response.json();

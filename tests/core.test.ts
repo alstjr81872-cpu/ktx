@@ -465,3 +465,23 @@ test("unsupported Korail versions stop polling for numeric and string codes", ()
     );
   }
 });
+
+test("data center refusal pauses a search without a false empty result or retries", async () => {
+  for (const code of ["-8202", -8202]) {
+    const monitor = new Monitor(config, createLiveProvider(async () => ({
+      strResult: "FAIL", h_msg_cd: code,
+    }), () => now), () => now);
+    try {
+      monitor.resume();
+      await settle();
+      await monitor.pollOnce();
+      const state = monitor.snapshot();
+      assert.equal(state.status, "paused");
+      assert.equal(state.nextCheckAt, null);
+      assert.equal(state.successfulChecks, 0);
+      assert.equal(state.attempts, 1);
+      assert.equal(state.alerts.length, 0);
+      assert.match(state.error ?? "", /-8202/);
+    } finally { monitor.dispose(); }
+  }
+});
