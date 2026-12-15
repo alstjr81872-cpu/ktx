@@ -1,2 +1,2 @@
 # Reproducible, hash-verified dependencies live in requirements-korail.lock.
-pykorail==0.2.1
+./vendor/pykorail-0.2.1-py3-none-any.whl

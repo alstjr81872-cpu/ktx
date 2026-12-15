@@ -11,6 +11,7 @@ FROM base AS build
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY requirements-korail.lock requirements.txt ./
+COPY vendor/ ./vendor/
 COPY scripts/setup-korail.mjs scripts/setup-korail.mjs
 RUN npm run setup:korail
 COPY . .

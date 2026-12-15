@@ -132,3 +132,7 @@ npm run test:live
 - `tests/core.test.ts`: 조건 검증, 응답 해석, 페이지 조회, 중복 알림, 동시 조회 방지, 만료 테스트
 
 외부 통신은 [pykorail 0.2.1](https://github.com/devgyurak/pykorail/releases/tag/v0.2.1)의 전송 계층을 사용해 현재 환경의 HTTP(S) 프록시 설정을 따르며 TLS 검증을 유지합니다. 별도 프록시 자격증명을 코드에 넣지 않습니다. 좌석 상태 해석은 [korail2](https://github.com/carpedm20/korail2)의 공개 프로토콜 설명도 참고했습니다. 이 프로젝트는 코레일 공식 서비스가 아닙니다.
+
+## 코레일 모듈 복구 기록
+
+PyPI에서 기존 버전을 받을 수 없어 [보존된 소스](https://github.com/dom921009-boop/pykorail/tree/bf4a47e81b830370b8acff02ff0ec02dea8a5d16)를 별도 디렉터리에 git archive로 추출한 뒤 hatchling 1.32.4, hatch-vcs 0.5.0으로 `SETUPTOOLS_SCM_PRETEND_VERSION=0.2.1 python -m hatchling build -t wheel`을 실행했습니다. 생성된 wheel의 SHA-256이 기존 잠금 파일 값과 일치합니다. Docker와 로컬 설치 모두 vendor의 MIT 라이선스 패키지를 사용하며 해시 검증을 유지합니다.
