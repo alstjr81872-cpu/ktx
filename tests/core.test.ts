@@ -456,3 +456,12 @@ test("independent searches coexist, respect capacity and release stopped slots",
     assert.equal(getMonitor(sessions[0].snapshot().id)?.snapshot().status, "stopped");
   } finally { sessions.forEach(m => m.dispose()); }
 });
+
+test("unsupported Korail versions stop polling for numeric and string codes", () => {
+  for (const code of [-8204, "-8204"]) {
+    assert.throws(
+      () => parseResponse({ strResult: "FAIL", h_msg_cd: code }),
+      (e: unknown) => e instanceof ProviderError && !e.retryable && e.message.includes("-8204"),
+    );
+  }
+});

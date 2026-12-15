@@ -996,9 +996,14 @@ export default function SeatWatch() {
                       <strong>
                         {monitor.status === "retrying"
                           ? "연결이 잠시 지연되고 있어요"
-                          : "연결을 확인해 주세요"}
+                          : "자동 탐색을 멈췄어요"}
                       </strong>
                       <p>{monitor.error}</p>
+                      {monitor.status === "paused" && (
+                        <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">
+                          코레일에서 열차 조회하기 <ExternalLink size={14} />
+                        </a>
+                      )}
                       {monitor.status === "retrying" && (
                         <span>
                           {countdown}초 후 재시도 · 이전 결과는 마지막 성공
@@ -1092,7 +1097,9 @@ export default function SeatWatch() {
                       <div className="no-results">
                         <Search size={23} />
                         <p>
-                          {monitor.successfulChecks
+                          {monitor.error
+                            ? "조회에 실패해 열차 정보를 확인할 수 없어요."
+                            : monitor.successfulChecks
                             ? "선택한 조건에 해당하는 열차가 없어요."
                             : monitor.status === "searching"
                               ? "조건에 맞는 열차를 확인하고 있어요."

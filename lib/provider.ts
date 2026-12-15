@@ -32,6 +32,11 @@ export function parseResponse(data: unknown): RawRow[] {
     throw new ProviderError("코레일 응답을 확인할 수 없습니다.");
   const d = data as Record<string, unknown>;
   if (d.strResult !== "SUCC") {
+    if (String(d.h_msg_cd) === "-8204")
+      throw new ProviderError(
+        "코레일에서 이 사이트의 조회 모듈 버전을 지원하지 않아 자동 탐색을 멈췄습니다. 코레일 공식 사이트에서 좌석을 확인해 주세요. (-8204)",
+        false,
+      );
     if (
       String(d.h_msg_cd)
         .toUpperCase()
